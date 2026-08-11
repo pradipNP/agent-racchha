@@ -30,10 +30,16 @@ def session_context() -> SessionContext:
     return ContextEngine(session_id="fallback-intent-session").get_context()
 
 
-def test_ai_intent_resolver_returns_deterministic_fallback(
-    session_context: SessionContext,
-) -> None:
-    resolver = AiIntentResolver()
+def test_ai_intent_resolver_delegates_to_provider(session_context: SessionContext) -> None:
+    provider = MagicMock()
+    provider.resolve_intents.return_value = [
+        ResolvedIntent(
+            canonical_command="open notepad",
+            confidence=1.0,
+            mode="execute",
+        )
+    ]
+    resolver = AiIntentResolver(provider=provider)
 
     result = resolver.resolve(
         "open notepad",
@@ -41,13 +47,12 @@ def test_ai_intent_resolver_returns_deterministic_fallback(
         available_commands=["open notepad"],
     )
 
-    assert result == [
-        ResolvedIntent(
-            canonical_command="open notepad",
-            confidence=1.0,
-            mode="execute",
-        )
-    ]
+    provider.resolve_intents.assert_called_once_with(
+        "open notepad",
+        context=session_context,
+        available_commands=["open notepad"],
+    )
+    assert result[0].canonical_command == "open notepad"
 
 
 class _PrimaryIntentResolver:

@@ -5,3 +5,4 @@ python-multipart==0.0.20
 SpeechRecognition==3.14.3
 pydub==0.25.1
 pyttsx3==2.98
+google-genai==1.30.0

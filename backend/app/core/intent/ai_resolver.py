@@ -1,18 +1,17 @@
-"""Stub AI intent resolver for future provider integration."""
+"""AI-backed intent resolver using the Gemini provider boundary."""
 
 from __future__ import annotations
 
 from app.core.context.models import SessionContext
+from app.core.intent.gemini_provider import GeminiIntentProvider
 from app.core.intent.models import ResolvedIntent
 
 
 class AiIntentResolver:
-    """
-    Placeholder for a future AI-backed intent resolver.
+    """Resolves user utterances through the Gemini intent provider."""
 
-    Currently returns a deterministic passthrough-style execute intent without
-    making network calls or requiring external API credentials.
-    """
+    def __init__(self, provider: GeminiIntentProvider | None = None) -> None:
+        self._provider = provider or GeminiIntentProvider()
 
     def resolve(
         self,
@@ -21,12 +20,8 @@ class AiIntentResolver:
         context: SessionContext,
         available_commands: list[str],
     ) -> list[ResolvedIntent]:
-        _ = context
-        _ = available_commands
-        return [
-            ResolvedIntent(
-                canonical_command=utterance,
-                confidence=1.0,
-                mode="execute",
-            )
-        ]
+        return self._provider.resolve_intents(
+            utterance,
+            context=context,
+            available_commands=available_commands,
+        )

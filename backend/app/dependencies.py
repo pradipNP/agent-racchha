@@ -114,8 +114,16 @@ def get_passthrough_intent_resolver() -> PassthroughIntentResolver:
 
 
 @lru_cache
+def get_gemini_intent_provider():
+    """Lazy import keeps Gemini SDK out of module-level dependency loading."""
+    from app.core.intent.gemini_provider import GeminiIntentProvider
+
+    return GeminiIntentProvider()
+
+
+@lru_cache
 def get_ai_intent_resolver() -> AiIntentResolver:
-    return AiIntentResolver()
+    return AiIntentResolver(provider=get_gemini_intent_provider())
 
 
 @lru_cache
