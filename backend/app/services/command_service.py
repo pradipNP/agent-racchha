@@ -37,19 +37,28 @@ class CommandService:
     def execute(self, request: CommandRequest) -> CommandResponse:
         context = self._context_engine.get_context()
         known_commands = self._command_registry.list_known_commands()
-        resolved_commands = self._intent_resolver.resolve(
+        resolved_intents = self._intent_resolver.resolve(
             request.command,
             context=context,
             available_commands=known_commands,
         )
 
         segments: list[str] = []
-        for resolved_command in resolved_commands:
+        for intent in resolved_intents:
+            if intent.mode != "execute":
+                continue
+
+            resolved_command = intent.canonical_command
             prepared_text = self._language_processor.prepare_for_decomposition(
                 resolved_command
             )
             segments.extend(
                 self._command_decomposer.decompose(prepared_text, known_commands)
+            )
+
+        if not segments:
+            raise CommandNotSupportedError(
+                f"No executable command resolved from '{request.command}'."
             )
 
         if len(segments) == 1:
