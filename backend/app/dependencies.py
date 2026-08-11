@@ -10,6 +10,7 @@ from app.core.command_engine.parser import CommandParser
 from app.core.command_engine.registry import CommandRegistry
 from app.core.context.context_engine import ContextEngine
 from app.core.events.event_bus import EventBus
+from app.core.intent.passthrough import PassthroughIntentResolver
 from app.core.logger.logger import get_logger
 from app.core.nlp.processor import RuleBasedLanguageProcessor
 from app.core.plugins.plugin_manager import PluginManager
@@ -105,6 +106,11 @@ def get_tts_service() -> TTSService:
     return TTSService(synthesizer=get_tts_synthesizer())
 
 
+@lru_cache
+def get_intent_resolver() -> PassthroughIntentResolver:
+    return PassthroughIntentResolver()
+
+
 def get_command_service() -> CommandService:
     return CommandService(
         command_engine=get_command_engine(),
@@ -112,6 +118,7 @@ def get_command_service() -> CommandService:
         context_engine=get_context_engine(),
         command_registry=get_command_registry(),
         command_decomposer=get_command_decomposer(),
+        intent_resolver=get_intent_resolver(),
         tts_service=get_tts_service(),
     )
 

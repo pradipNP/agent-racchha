@@ -27,6 +27,7 @@ def command_service_with_mock_tts(mock_tts_service: TTSService) -> CommandServic
         get_command_engine,
         get_command_registry,
         get_context_engine,
+        get_intent_resolver,
         get_language_processor,
     )
 
@@ -36,6 +37,7 @@ def command_service_with_mock_tts(mock_tts_service: TTSService) -> CommandServic
         context_engine=get_context_engine(),
         command_registry=get_command_registry(),
         command_decomposer=get_command_decomposer(),
+        intent_resolver=get_intent_resolver(),
         tts_service=mock_tts_service,
     )
 

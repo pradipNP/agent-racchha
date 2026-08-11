@@ -15,6 +15,7 @@ from app.dependencies import (
     get_command_engine,
     get_command_registry,
     get_context_engine,
+    get_intent_resolver,
     get_language_processor,
 )
 from app.main import app
@@ -39,6 +40,7 @@ def command_service(isolated_context_engine: ContextEngine) -> CommandService:
         context_engine=isolated_context_engine,
         command_registry=get_command_registry(),
         command_decomposer=get_command_decomposer(),
+        intent_resolver=get_intent_resolver(),
         tts_service=TTSService(synthesizer=MagicMock()),
     )
 

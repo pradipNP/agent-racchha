@@ -7,6 +7,7 @@ from app.core.command_engine.decomposer import CommandDecomposer
 from app.core.command_engine.parser import CommandParseError
 from app.core.command_engine.registry import CommandNotSupportedError, CommandRegistry
 from app.core.context.context_engine import ContextEngine
+from app.core.intent.protocol import IntentResolver
 from app.core.nlp.protocol import LanguageProcessor
 from app.domain.schemas.command import CommandRequest, CommandResponse, CommandResultItem
 from app.services.tts_service import TTSService
@@ -22,6 +23,7 @@ class CommandService:
         context_engine: ContextEngine,
         command_registry: CommandRegistry,
         command_decomposer: CommandDecomposer,
+        intent_resolver: IntentResolver,
         tts_service: TTSService,
     ) -> None:
         self._command_engine = command_engine
@@ -29,14 +31,26 @@ class CommandService:
         self._context_engine = context_engine
         self._command_registry = command_registry
         self._command_decomposer = command_decomposer
+        self._intent_resolver = intent_resolver
         self._tts_service = tts_service
 
     def execute(self, request: CommandRequest) -> CommandResponse:
-        prepared_text = self._language_processor.prepare_for_decomposition(
-            request.command
-        )
+        context = self._context_engine.get_context()
         known_commands = self._command_registry.list_known_commands()
-        segments = self._command_decomposer.decompose(prepared_text, known_commands)
+        resolved_commands = self._intent_resolver.resolve(
+            request.command,
+            context=context,
+            available_commands=known_commands,
+        )
+
+        segments: list[str] = []
+        for resolved_command in resolved_commands:
+            prepared_text = self._language_processor.prepare_for_decomposition(
+                resolved_command
+            )
+            segments.extend(
+                self._command_decomposer.decompose(prepared_text, known_commands)
+            )
 
         if len(segments) == 1:
             return self._execute_single(request.command, segments[0])
