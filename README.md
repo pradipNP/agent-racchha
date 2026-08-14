@@ -9,15 +9,106 @@
 [![TypeScript](https://img.shields.io/badge/typescript-5.7-3178C6?logo=typescript&logoColor=white)](frontend/package.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 
-Racchha is an **open-source Windows AI computer-use assistant**. It is designed to move beyond fixed voice commands.
+Racchha is an **open-source Windows computer-use agent** that understands natural language, observes the desktop, plans validated actions, controls applications, verifies results, and performs **bounded recovery** when actions fail.
 
-Instead of memorizing `open_notepad`, the goal is:
+It is **Windows-focused**, **experimental**, and **not IoT**. Natural language stays flexible. The internal action vocabulary is typed, allowlisted, and validated. This is an evolving research/engineering project — not a finished Jarvis and not universal Windows control.
 
 > “Racchha, Notepad kholo aur mera ye text likh do.”
 
-Racchha is **Windows-focused** and **experimental**. It is building toward a general-purpose computer-use agent: understand language, observe the desktop, plan validated actions, act, verify, and replan when something fails. It is **not** an IoT project and **not** a hardcoded command registry.
+**[⭐ Star](https://github.com/pradipNP/agent-racchha)** ·
+**[🐛 Issues](https://github.com/pradipNP/agent-racchha/issues)** ·
+**[💬 Discussions](https://github.com/pradipNP/agent-racchha/discussions)** ·
+**[🤝 Contributing](CONTRIBUTING.md)** ·
+**[🗺️ Roadmap](docs/roadmap.md)**
 
-Natural language stays flexible. The internal action vocabulary is **controlled and validated**. Gemini is not allowed to emit Python, PowerShell, CMD, arbitrary executables, or click coordinates.
+---
+
+## ⭐ Why Racchha?
+
+Many desktop “assistants” are one of these:
+
+- hardcoded command collections and aliases
+- chatbots that cannot reliably touch the real UI
+- LLM wrappers that jump straight to unsafe shell / PowerShell / CMD
+
+Racchha is trying a different loop:
+
+**Understand → Observe → Plan → Act → Verify → Recover**
+
+The work is specifically about making computer interaction:
+
+- **observable** — a bounded desktop snapshot, not a guess
+- **structured** — typed `ComputerAction` JSON, not free-form scripts
+- **testable** — pytest + Vitest, with Windows CI configured
+- **verifiable** — post-action observation before calling success
+- **safety-constrained** — allowlists, forbidden parameters, no validator bypass
+- **recoverable** — bounded replan, not an infinite agent loop
+- **contributor-friendly** — issues, docs, and a real architecture to extend
+
+If you care about **computer-use agents** that you can inspect, test, and keep from becoming a shell trampoline, this repo is for you.
+
+---
+
+## 🚀 Not Another Tutorial Project
+
+Students and developers often learn by building todo lists, calculators, weather apps, basic CRUD, or a thin chatbot wrapper. Those are useful first steps.
+
+Racchha is a longer-horizon project. One codebase forces you to work across:
+
+| Discipline | Where it shows up |
+| --- | --- |
+| Python / FastAPI | `backend/app/` — routes, services, DI |
+| React / TypeScript / Electron | `frontend/` — desktop shell, listening, IPC |
+| REST + frontend/backend contracts | `POST /command`, speech routes |
+| LLM structured output | Gemini intents, `goal_actions`, replan JSON |
+| Prompt engineering | compact computer/browser/goal context, not the whole UI tree |
+| Windows UI Automation | observation + semantic click/select |
+| Browser automation | Chrome DevTools Protocol infrastructure |
+| Planning / verification / recovery | GoalExecutor observe → act → verify → replan |
+| Context | in-memory `ComputerContext` / `GoalContext` |
+| Testing + CI | 316 backend tests, 21 frontend tests, Windows workflow |
+| GitHub | issues, PR template, MIT, contributing guide |
+
+**Don't just clone Racchha. Pick an issue and build a piece of it.**
+
+If you are serious about becoming a stronger developer, don’t only watch tutorials. Spend real time reading, running, breaking, debugging, testing, and extending a system like this. That is a serious hands-on path — it does **not** guarantee anyone becomes “the best developer.”
+
+---
+
+## 👨‍💻 Who Is This Project For?
+
+### 🟢 Beginner developers
+
+Start here if you want a real repo without owning the whole agent loop:
+
+- documentation and setup troubleshooting
+- reproducing bugs with clear logs (no secrets)
+- extra unit tests and fixtures
+- clearer validation / API error messages
+- small React/Electron UI copy and error display
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/github-issues.md](docs/github-issues.md). Look for `good first issue` on GitHub.
+
+### 🟡 Intermediate developers
+
+Good fit if you already write Python or TypeScript and want production-shaped modules:
+
+- FastAPI services and dependency injection
+- React / Electron / TypeScript listening and HTTP client
+- observation collectors and summarization
+- context engine (compact state, no invented paths)
+- UI Automation discovery ranking
+- integration-style tests (opt-in Windows, not Linux UIA)
+
+### 🔴 Advanced developers / researchers
+
+The hard problems are still open:
+
+- bounded replanning quality (fixtures, prompts, policy)
+- UIA trees that lie or are empty
+- safer browser + desktop goal handoff (without rewriting CDP)
+- Phase 3 system controls as **typed actions**, not shell
+- Phase 4 vision/OCR as **research first** — not implemented today
 
 ---
 
@@ -35,40 +126,21 @@ Natural language stays flexible. The internal action vocabulary is **controlled 
 | 3 Windows system controls | **Not implemented** |
 | 4 Vision / OCR | **Not implemented** |
 
-Current automated coverage (local): **316** backend tests, **21** frontend tests, frontend production build passing. GitHub Actions is configured for Windows; it has not run on a remote until the first push.
+Local automated coverage: **316** backend tests, **21** frontend tests, frontend production build passing.
 
-Not every Windows application is guaranteed. Third-party UIs with poor automation trees will fail more often. Treat Racchha as an evolving architecture, not a finished Jarvis product.
+GitHub Actions runs the suite on **windows-latest** (see `.github/workflows/tests.yml`). Check the [Actions tab](https://github.com/pradipNP/agent-racchha/actions) for the latest run — this README does not claim a badge color.
 
----
-
-## Why Racchha?
-
-Most “voice assistants” for the desktop are either:
-
-- a small list of aliases (`open notepad`), or
-- an LLM that is one prompt away from running a shell command.
-
-Racchha takes a third path:
-
-1. **Understand** the user’s goal (Hindi, Hinglish, English, and mixed informal speech).
-2. **Plan** a short list of typed `ComputerAction`s.
-3. **Observe** the real desktop (windows, a bounded UI Automation tree, Explorer path when known).
-4. **Act** only through the Computer Control Layer.
-5. **Verify** from a fresh observation.
-6. **Replan** only within budgets (attempts, action count, timeout).
-7. **Speak** a completion or clarification.
-
-That is the difference between a demo and a computer-use agent you can reason about, test, and keep safe.
+Not every Windows application is guaranteed. Third-party UIs with weak automation trees fail more often. Treat Racchha as an evolving architecture, not a finished general-purpose desktop AI.
 
 ---
 
 ## What Racchha can currently do
 
-**Currently supports (experimental, Windows):**
+**Currently supports (experimental, Windows 10/11):**
 
 - Natural-language intent resolution (Gemini + fallback)
-- Goal-based execution and the legacy plugin execute path
-- Launching allowlisted apps (Notepad, Calculator, Explorer, Chrome, and others in the safety policy)
+- Goal-based execution **and** the legacy plugin execute path
+- Launching allowlisted apps (Notepad, Calculator, Explorer, Chrome, Settings, Task Manager, and aliases in the safety policy)
 - Window management (focus, min/max/close/restore)
 - Keyboard keys, hotkeys, and text typing
 - Semantic UI discovery and UI Automation clicks/selects (not coordinate clicking)
@@ -78,14 +150,15 @@ That is the difference between a demo and a computer-use agent you can reason ab
 - Chrome DevTools Protocol infrastructure for browser workflows
 - Speech input and TTS
 
-**Not yet fully implemented:**
+**Not implemented / not a feature:**
 
 - Universal computer vision, OCR, or screenshot fallback
 - Unlimited autonomous loops
 - Arbitrary shell / PowerShell / CMD
 - Coordinate-based unrestricted automation
-- Complete Windows Settings, brightness, volume, or media control
+- Complete Windows Settings, brightness, volume, or media control (Phase 3)
 - Every application, or perfect UI understanding
+- A permanently free Gemini tier — you bring your own API access; Google’s limits change
 
 If context is insufficient, Racchha should **clarify** rather than guess a folder, button, or app.
 
@@ -191,14 +264,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 **Gemini decides WHAT needs to be accomplished.**  
 **The Computer Control Layer decides HOW the computer may safely do it.**
 
-Gemini must not output:
-
-- Python
-- PowerShell / CMD / shell
-- arbitrary executable paths
-- arbitrary coordinates
-
-It outputs structured intents / `goal_actions`. Those objects are parsed by `parse_goal_actions` and rejected if they violate `safety_policy.py`. Replanned actions go through the **same** validator.
+Gemini must not output Python, PowerShell, CMD, shell, arbitrary executable paths, or click coordinates. It outputs structured intents / `goal_actions`. Those objects are parsed by `parse_goal_actions` and rejected if they violate `safety_policy.py`. Replanned actions go through the **same** validator.
 
 Natural language ≠ hardcoded command list. Phrases like “usme”, “isme”, “thoda aur”, or “phir” are resolved from **context**, not `if` maps.
 
@@ -206,17 +272,17 @@ Natural language ≠ hardcoded command list. Phrases like “usme”, “isme”
 
 ## Safety model
 
-Racchha is allowed to control the local Windows session. The safety model is the product, not an afterthought.
+Racchha can control the **local** Windows session. The safety model is part of the product.
 
 - **Typed actions only.** Gemini proposes `ComputerAction` JSON. The Computer Control Layer executes allowlisted types.
-- **Validation on every plan and every replan.** `parse_goal_actions` / `validate_action` reject unknown types and forbidden keys (`shell`, `cmd`, `powershell`, `python`, coordinates, arbitrary executable paths, …).
-- **Application allowlist.** Launch targets are a small set (Notepad, Calculator, Explorer, Chrome, Settings, Task Manager, and the aliases in `safety_policy.py`).
+- **Validation on every plan and every replan.** Unknown types and forbidden keys (`shell`, `cmd`, `powershell`, `python`, coordinates, arbitrary executable paths, …) are rejected.
+- **Application allowlist.** Launch targets are a small set (see `safety_policy.py`).
 - **No unrestricted shell.** PowerShell/CMD/arbitrary Python are not a supported feature path.
-- **Semantic UI, not coordinate spraying.** Clicks use observed UIA names/control types. Coordinate automation is not the primary mechanism and is not something contributors should add to “make it work.”
+- **Semantic UI, not coordinate spraying.** Clicks use observed UIA names/control types.
 - **Bounded work.** Defaults include max 20 actions per goal, max 2 replan attempts, max 5 actions per replan, 30s action timeout, 180s goal timeout.
-- **Audit records.** Goal steps store compact pre/post observation summaries, success/verified flags, and replan metadata — not screenshots or full UI trees in session memory.
+- **Audit records.** Compact pre/post summaries and replan metadata — not screenshots or full UI trees in session memory.
 
-If you open a PR that bypasses the validator, it will be rejected.
+PRs that bypass the validator will be rejected.
 
 ---
 
@@ -230,31 +296,25 @@ If you open a PR that bypasses the validator, it will be rejected.
 6. Compact computer/browser/goal context is stored in memory for the next turn.
 7. TTS speaks the result.
 
----
+### Computer Control Layer
 
-## Computer Control Layer
+Typed actions in `backend/app/core/computer_control/`: launch, windows, keys, type, semantic UI, Explorer navigation, wait, inspect UI. Allowlists live in `safety_policy.py`.
 
-Typed actions in `backend/app/core/computer_control/`: launch, windows, keys, type, semantic UI, Explorer navigation, wait, inspect UI. Allowlists and forbidden parameter keys live in `safety_policy.py`.
-
-## Perception / observation
+### Perception / observation
 
 `backend/app/core/observation/` captures foreground process/title, a **bounded** UIA tree, and Explorer path when detectable. Session memory stores summaries, not screenshots or full trees.
 
-## Semantic UI discovery
+### Semantic UI discovery
 
-`element_discovery.py` ranks observed nodes against a selector. This is how Racchha clicks “Save” without becoming a coordinate bot.
+`element_discovery.py` ranks observed nodes against a selector — how Racchha clicks “Save” without becoming a coordinate bot.
 
-## Goal planning
+### Goal planning and replanning
 
-`GoalPlanner` turns validated `goal_actions` into a `GoalPlan`. Planning quality depends on Gemini and on the compact context in the prompt.
+`GoalPlanner` turns validated `goal_actions` into a `GoalPlan`. Replanning is **bounded** (attempts, action counts, goal timeout). There is no unlimited self-directed loop. Invalid replan JSON or forbidden actions abort recovery.
 
-## Replanning
+### Browser automation
 
-Bounded only: max replan attempts, max actions per replan, max actions per goal, goal timeout. There is **no** unlimited self-directed loop (that would be a later phase). Invalid replan JSON or forbidden actions abort recovery.
-
-## Browser automation
-
-Chrome CDP code lives under `backend/app/core/automation/` and the Chrome plugin. Browser URL/title can be mirrored into `ComputerContext` even when Explorer is foreground. Website coverage is incomplete.
+Chrome CDP lives under `backend/app/core/automation/` and the Chrome plugin. Browser URL/title can be mirrored into `ComputerContext`. Website coverage is incomplete.
 
 ---
 
@@ -274,7 +334,7 @@ Chrome CDP code lives under `backend/app/core/automation/` and the Chrome plugin
 ## Project structure
 
 ```
-Racchha/
+agent-racchha/
 ├── backend/
 │   ├── app/
 │   │   ├── api/                 # HTTP routes: /, /command, /speech, plugins
@@ -304,7 +364,7 @@ Racchha/
 └── package.json                 # npm run dev / install:all
 ```
 
-This tree matches the repository. Do not assume files that are not listed.
+This tree matches the repository.
 
 ---
 
@@ -320,8 +380,8 @@ This tree matches the repository. Do not assume files that are not listed.
 - Optional ffmpeg for WebM/Opus transcription (`FFMPEG_PATH` or `PATH`)
 
 ```bash
-git clone https://github.com/<your-username>/Racchha.git
-cd Racchha
+git clone https://github.com/pradipNP/agent-racchha.git
+cd agent-racchha
 
 npm run install:all
 pip install -r tests/requirements.txt
@@ -347,6 +407,8 @@ Equivalent to: `npm install`, `npm install --prefix frontend`, `pip install -r b
 
 Root `.env.example` documents the same keys. FastAPI `Settings` loads `.env` relative to the backend working directory when you use `npm run dev:backend`.
 
+The project is intended to stay **free and community-driven** as open source. That does not mean every API or dependency will always be free of charge.
+
 ---
 
 ## Running the project
@@ -359,17 +421,8 @@ npm run dev
 2. Vite: `http://localhost:5173`
 3. Electron window starts with the Vite plugin
 
-Backend only:
-
-```bash
-npm run dev:backend
-```
-
-Frontend / Electron only:
-
-```bash
-npm run dev:frontend
-```
+Backend only: `npm run dev:backend`  
+Frontend / Electron only: `npm run dev:frontend`
 
 `GET /` returns app name, version, and `status: running`. `POST /command` is the main command entry.
 
@@ -379,7 +432,7 @@ npm run dev:frontend
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/development.md](docs/development.md).
 
-Short version: branch → code → tests → PR. Do not bypass the action validator. Do not add IoT or unrestricted shell.
+Short version: fork → branch → code → tests → PR. Do not bypass the action validator. Do not add IoT or unrestricted shell.
 
 ---
 
@@ -416,66 +469,16 @@ Full list: [docs/roadmap.md](docs/roadmap.md).
 
 ---
 
-## Contribution guide
+## How to contribute
 
-1. Fork and clone.
+1. Fork and clone [pradipNP/agent-racchha](https://github.com/pradipNP/agent-racchha).
 2. Install (`npm run install:all`).
 3. Configure `backend/.env` locally.
-4. Pick an issue. Draft backlog: [docs/github-issues.md](docs/github-issues.md).
+4. Pick an issue: [github.com/pradipNP/agent-racchha/issues](https://github.com/pradipNP/agent-racchha/issues) — drafts also live in [docs/github-issues.md](docs/github-issues.md).
 5. Add tests. Run the suites above.
-6. Open a PR with `.github/PULL_REQUEST_TEMPLATE.md`.
+6. Open a PR with the template.
 
-### Good first issues (themes)
-
-- Documentation and setup clarity
-- Extra unit tests for selectors and validation messages
-- Observation summary tweaks
-- Frontend error mapping
-- Architecture diagrams
-
-Look for the `good first issue` label after issues are published.
-
----
-
-## Learning path for developers
-
-If you want to become a stronger **full-stack**, **backend**, **AI**, or **automation** engineer, do not only ship tutorial CRUD apps.
-
-Racchha forces you to touch:
-
-- React + Electron + HTTP APIs + FastAPI
-- Python and TypeScript in one product
-- Dependency injection and testable services
-- Structured AI output and prompt design
-- Windows UI Automation and browser CDP
-- Session/context design without dumping the whole screen into the model
-- Planning, verification, recovery, and safety policy
-- Open-source process: issues, reviews, CI
-
-**Don’t just clone this repository and call it a project. Build it.**
-
-If you are serious about becoming a strong developer, don’t just watch tutorials. Spend months reading, running, breaking, debugging, testing, and extending a real system like this.
-
-Pick issues that match your level. Read architecture before rewriting folders. This can be a serious hands-on path — it does not guarantee anyone becomes “the best developer.”
-
-### Free developer challenge
-
-The project is intended to stay **free and community-driven**.
-
-1. Fork the repository.
-2. Choose an issue.
-3. Implement it.
-4. Write tests.
-5. Open a pull request.
-6. Review someone else’s PR when you can.
-7. Improve documentation.
-8. Move from beginner tasks to observation, CCL, and planning.
-
----
-
-## Why contribute?
-
-You help move a real computer-use architecture forward, and you practice systems that recruiters rarely see in a todo-list clone: safety-constrained agents, desktop perception, and verified actions.
+Good first themes: docs, selector tests, validation messages, observation summaries, frontend error mapping.
 
 ---
 
@@ -483,7 +486,7 @@ You help move a real computer-use architecture forward, and you practice systems
 
 - Computer-control actions are safety-sensitive. Never bypass the validator.
 - Do not commit API keys. See [SECURITY.md](SECURITY.md).
-- Session context is **in-process memory**, not a cloud desktop dump. Still: you are automating **your** PC. Review actions before widening allowlists.
+- Session context is **in-process memory**, not a cloud desktop dump. You are still automating **your** PC.
 - Screenshots/OCR are not part of the current phase; do not add silent screen upload.
 
 ---
@@ -496,7 +499,7 @@ You help move a real computer-use architecture forward, and you practice systems
 
 ## Acknowledgements
 
-Racchha stands on FastAPI, Electron, React, Windows UI Automation, Chrome DevTools Protocol, and the Gemini API. Contributors who add tests and honest docs are doing the unglamorous work this kind of agent actually needs.
+Racchha stands on FastAPI, Electron, React, Windows UI Automation, Chrome DevTools Protocol, and the Gemini API. Contributors who add tests and honest docs are doing the work this kind of agent actually needs.
 
 ---
 
@@ -504,11 +507,9 @@ Racchha stands on FastAPI, Electron, React, Windows UI Automation, Chrome DevToo
 
 If Racchha is useful or interesting:
 
-- Star the repository
-- Report bugs
-- Suggest features
-- Pick an issue
-- Open a pull request
-- Improve documentation
+- [Star the repository](https://github.com/pradipNP/agent-racchha)
+- [Open or discuss an issue](https://github.com/pradipNP/agent-racchha/issues)
+- [Start a discussion](https://github.com/pradipNP/agent-racchha/discussions)
+- Fork, implement a slice, and open a pull request
 
-Every contribution helps move Racchha closer to a genuinely general-purpose Windows AI assistant — still experimental, still honest about what is not done yet.
+Every real contribution helps move Racchha closer to a general-purpose Windows computer-use agent — still experimental, still honest about what is not done yet.
