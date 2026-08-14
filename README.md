@@ -23,6 +23,33 @@ It is **Windows-focused**, **experimental**, and **not IoT**. Natural language s
 
 ---
 
+🚀 Want to Become a Better Developer?
+
+Don't just watch tutorials.
+
+Pick an issue. Read the architecture. Understand the existing implementation. Build the solution. Write tests. Open a PR.
+
+Racchha is designed as a real-world open-source project where you can practice:
+
+Python
+FastAPI
+React
+Electron
+TypeScript
+Windows automation
+UI Automation
+AI agents
+LLM integration
+software architecture
+testing
+Git/GitHub
+CI/CD
+open-source collaboration
+
+The goal isn't to copy code. The goal is to understand an existing system and make it better.
+
+---
+
 ## ⭐ Why Racchha?
 
 Many desktop “assistants” are one of these:
