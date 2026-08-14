@@ -23,7 +23,7 @@ It is **Windows-focused**, **experimental**, and **not IoT**. Natural language s
 
 ---
 
-🚀 Want to Become a Better Developer?
+## 🚀 Want to Become a Better Developer?
 
 Don't just watch tutorials.
 
