@@ -1,16 +1,10 @@
 import { useEffect, useState } from "react";
 
-import {
-  executeCommand,
-  fetchBackendStatus,
-  transcribeAudio,
-} from "@/api/backendClient";
-import { usePushToTalk } from "@/hooks/usePushToTalk";
-import type {
-  CommandResponse,
-  ConnectionState,
-  VoiceFlowState,
-} from "@/types/backend";
+import { fetchBackendStatus } from "@/api/backendClient";
+import { getToggleMicLabel } from "@/hooks/toggleListeningUi";
+import { useToggleListening } from "@/hooks/useToggleListening";
+import { useVoiceCommandPipeline } from "@/hooks/useVoiceCommandPipeline";
+import type { CommandResponse, ConnectionState } from "@/types/backend";
 
 import "./HomePage.css";
 
@@ -19,15 +13,37 @@ const POLL_INTERVAL_MS = 5000;
 export function HomePage() {
   const [connectionState, setConnectionState] =
     useState<ConnectionState>("loading");
-  const [voiceFlowState, setVoiceFlowState] = useState<VoiceFlowState>("idle");
   const [recognizedText, setRecognizedText] = useState<string | null>(null);
   const [commandResponse, setCommandResponse] = useState<CommandResponse | null>(
     null,
   );
   const [voiceError, setVoiceError] = useState<string | null>(null);
 
-  const { state: recordingState, error: micError, startRecording, stopRecording } =
-    usePushToTalk();
+  const { flowState, processRecording, resetFlowState } = useVoiceCommandPipeline({
+    onRecognizedText: (text) => {
+      setRecognizedText(text);
+      setVoiceError(null);
+    },
+    onCommandResult: (result) => {
+      setCommandResponse(result);
+      resetFlowState();
+    },
+    onError: (message) => {
+      setVoiceError(message);
+    },
+  });
+
+  const {
+    enabled: listeningEnabled,
+    phase: listeningPhase,
+    error: listeningError,
+    toggle: toggleListening,
+  } = useToggleListening({
+    onProcessRecording: processRecording,
+    onError: (message) => {
+      setVoiceError(message);
+    },
+  });
 
   useEffect(() => {
     let isMounted = true;
@@ -56,65 +72,41 @@ export function HomePage() {
     };
   }, []);
 
+  const handleMicToggle = () => {
+    if (connectionState !== "connected") {
+      return;
+    }
+
+    if (!listeningEnabled) {
+      setVoiceError(null);
+      setCommandResponse(null);
+    }
+
+    toggleListening();
+  };
+
+  const isMicDisabled = connectionState !== "connected";
+  const micLabel = getToggleMicLabel(listeningEnabled, listeningPhase, flowState);
+
+  const micButtonClassName = [
+    "home-page__mic-button",
+    listeningEnabled ? "home-page__mic-button--on" : "",
+    listeningPhase === "recording" ? "home-page__mic-button--recording" : "",
+    listeningPhase === "processing" ||
+    flowState === "transcribing" ||
+    flowState === "executing"
+      ? "home-page__mic-button--processing"
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   const statusLabel =
     connectionState === "loading"
       ? "Checking..."
       : connectionState === "connected"
         ? "🟢 Connected"
         : "🔴 Disconnected";
-
-  const handleTalkStart = async () => {
-    if (connectionState !== "connected" || voiceFlowState === "transcribing") {
-      return;
-    }
-
-    setVoiceError(null);
-    setCommandResponse(null);
-    await startRecording();
-  };
-
-  const handleTalkStop = async () => {
-    if (recordingState !== "recording") {
-      return;
-    }
-
-    try {
-      const audioBlob = await stopRecording();
-
-      if (!audioBlob) {
-        setVoiceError("No audio was captured. Hold the button while speaking.");
-        setVoiceFlowState("error");
-        return;
-      }
-
-      setVoiceFlowState("transcribing");
-      const transcription = await transcribeAudio(audioBlob);
-      setRecognizedText(transcription.text);
-
-      setVoiceFlowState("executing");
-      const result = await executeCommand(transcription.text);
-      setCommandResponse(result);
-      setVoiceFlowState("idle");
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Voice command failed.";
-      setVoiceError(message);
-      setVoiceFlowState("error");
-    }
-  };
-
-  const isMicDisabled =
-    connectionState !== "connected" ||
-    voiceFlowState === "transcribing" ||
-    voiceFlowState === "executing";
-
-  const micLabel =
-    recordingState === "recording"
-      ? "Listening..."
-      : voiceFlowState === "transcribing"
-        ? "Transcribing..."
-        : voiceFlowState === "executing"
-          ? "Running command..."
-          : "Hold to Talk";
 
   return (
     <main className="home-page">
@@ -134,21 +126,10 @@ export function HomePage() {
         <div className="home-page__voice">
           <button
             type="button"
-            className={`home-page__mic-button ${
-              recordingState === "recording" ? "home-page__mic-button--active" : ""
-            }`}
+            className={micButtonClassName}
             disabled={isMicDisabled}
-            onPointerDown={() => {
-              void handleTalkStart();
-            }}
-            onPointerUp={() => {
-              void handleTalkStop();
-            }}
-            onPointerLeave={() => {
-              if (recordingState === "recording") {
-                void handleTalkStop();
-              }
-            }}
+            aria-pressed={listeningEnabled}
+            onClick={handleMicToggle}
           >
             <span className="home-page__mic-icon" aria-hidden="true">
               🎤
@@ -156,11 +137,19 @@ export function HomePage() {
             <span>{micLabel}</span>
           </button>
           <p className="home-page__voice-hint">
-            Press and hold to speak a command.
+            {listeningEnabled
+              ? "Speak your command. Tap again to stop listening."
+              : "Tap once to start continuous listening."}
           </p>
 
-          {micError ? (
-            <p className="home-page__voice-error">{micError}</p>
+          {listeningEnabled ? (
+            <p className="home-page__listener-status">
+              Voice: <strong>ON</strong>
+            </p>
+          ) : null}
+
+          {listeningError ? (
+            <p className="home-page__voice-error">{listeningError}</p>
           ) : null}
           {voiceError ? (
             <p className="home-page__voice-error">{voiceError}</p>

@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 
+import { getSupportedMimeType } from "@/audio/microphone";
+
 type PushToTalkState = "idle" | "recording" | "error";
 
 interface UsePushToTalkResult {
@@ -77,15 +79,4 @@ export function usePushToTalk(): UsePushToTalkResult {
     startRecording,
     stopRecording,
   };
-}
-
-function getSupportedMimeType(): string {
-  const candidates = [
-    "audio/webm;codecs=opus",
-    "audio/webm",
-    "audio/ogg;codecs=opus",
-    "audio/ogg",
-  ];
-
-  return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? "";
 }

@@ -5,4 +5,12 @@ python-multipart==0.0.20
 SpeechRecognition==3.14.3
 pydub==0.25.1
 pyttsx3==2.98
+pywin32==308
+winrt-runtime==3.2.1
+winrt-Windows.Foundation==3.2.1
+winrt-Windows.Foundation.Collections==3.2.1
+winrt-Windows.Media.SpeechSynthesis==3.2.1
+winrt-Windows.Media.Playback==3.2.1
 google-genai==1.30.0
+websocket-client==1.8.0
+uiautomation==2.0.29

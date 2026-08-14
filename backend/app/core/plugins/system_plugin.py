@@ -54,7 +54,13 @@ class SystemPlugin(BasePlugin):
         self._logger.info("SystemPlugin initializing")
         self._initialized = True
 
-    def execute(self, command: Command) -> PluginResult:
+    def execute(
+        self,
+        command: Command,
+        *,
+        parameters: dict | None = None,
+    ) -> PluginResult:
+        _ = parameters
         if not self._initialized:
             raise RuntimeError("SystemPlugin must be initialized before execution.")
 

@@ -9,7 +9,10 @@ import pytest
 from app.core.context.context_engine import ContextEngine
 from app.core.context.models import SessionContext
 from app.core.intent.ai_resolver import AiIntentResolver
+from app.core.intent.ai_resolver import AiIntentResolver
 from app.core.intent.fallback import FallbackIntentResolver
+from app.core.intent.gemini_provider import GeminiIntentProvider
+from app.core.intent.passthrough import PassthroughIntentResolver
 from app.core.intent.models import ResolvedIntent
 from app.core.intent.passthrough import PassthroughIntentResolver
 from app.dependencies import (
@@ -19,6 +22,8 @@ from app.dependencies import (
     get_context_engine,
     get_intent_resolver,
     get_language_processor,
+    get_task_executor,
+    get_task_planner,
 )
 from app.domain.schemas.command import CommandRequest
 from app.services.command_service import CommandService
@@ -125,14 +130,26 @@ def test_fallback_intent_resolver_uses_passthrough_on_primary_failure(
 
 @patch("app.core.plugins.system_plugin.subprocess.Popen")
 def test_wired_intent_resolver_executes_open_notepad(mock_popen) -> None:
+    gemini_message = "Bilkul Gurubhai, abhi Notepad khol raha hoon."
+    intent_resolver = MagicMock()
+    intent_resolver.resolve.return_value = [
+        ResolvedIntent(
+            canonical_command="open notepad",
+            confidence=1.0,
+            mode="execute",
+            response_message=gemini_message,
+        )
+    ]
     service = CommandService(
         command_engine=get_command_engine(),
         language_processor=get_language_processor(),
         context_engine=get_context_engine(),
         command_registry=get_command_registry(),
         command_decomposer=get_command_decomposer(),
-        intent_resolver=get_intent_resolver(),
+        intent_resolver=intent_resolver,
         tts_service=TTSService(synthesizer=MagicMock()),
+        task_planner=get_task_planner(),
+        task_executor=get_task_executor(),
     )
 
     response = service.execute(CommandRequest(command="open notepad"))
@@ -145,19 +162,25 @@ def test_wired_intent_resolver_executes_open_notepad(mock_popen) -> None:
 
 @patch("app.core.plugins.system_plugin.subprocess.Popen")
 def test_wired_intent_resolver_supports_multi_command(mock_popen) -> None:
+    intent_resolver = FallbackIntentResolver(
+        primary=AiIntentResolver(provider=GeminiIntentProvider(api_key="", model="")),
+        fallback=PassthroughIntentResolver(),
+    )
     service = CommandService(
         command_engine=get_command_engine(),
         language_processor=get_language_processor(),
         context_engine=get_context_engine(),
         command_registry=get_command_registry(),
         command_decomposer=get_command_decomposer(),
-        intent_resolver=get_intent_resolver(),
+        intent_resolver=intent_resolver,
         tts_service=TTSService(synthesizer=MagicMock()),
+        task_planner=get_task_planner(),
+        task_executor=get_task_executor(),
     )
 
     response = service.execute(CommandRequest(command="hello raksha open notepad"))
 
-    assert response.plugin == "Multiple"
+    assert response.plugin == "Task"
     assert response.status == "success"
     assert len(response.results or []) == 2
     mock_popen.assert_called_once()

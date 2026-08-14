@@ -22,6 +22,13 @@ def test_initial_context_is_empty(context_engine: ContextEngine) -> None:
     assert context.last_plugin_executed is None
     assert context.last_application_referenced is None
     assert context.timestamp is None
+    assert context.recent_turns == ()
+    assert context.last_user_utterance is None
+    assert context.last_assistant_message is None
+    assert context.last_intent_mode is None
+    assert context.last_referent is None
+    assert context.computer is None
+    assert context.active_goal is None
 
 
 def test_update_stores_session_fields(context_engine: ContextEngine) -> None:
@@ -92,6 +99,29 @@ def test_clear_resets_mutable_fields_but_keeps_session_id(
     assert context.last_plugin_executed is None
     assert context.last_application_referenced is None
     assert context.timestamp is None
+    assert context.recent_turns == ()
+    assert context.last_user_utterance is None
+    assert context.last_assistant_message is None
+    assert context.last_intent_mode is None
+    assert context.last_referent is None
+    assert context.computer is None
+    assert context.active_goal is None
+
+
+def test_record_interaction_stores_turn(context_engine: ContextEngine) -> None:
+    snapshot = context_engine.record_interaction(
+        user_message="Racchha Gurubhai, kya haal hai?",
+        assistant_message="Main bilkul badhiya hoon Gurubhai!",
+        mode="conversation",
+        canonical_command=None,
+        referent=None,
+    )
+
+    assert snapshot.last_user_utterance == "Racchha Gurubhai, kya haal hai?"
+    assert snapshot.last_assistant_message == "Main bilkul badhiya hoon Gurubhai!"
+    assert snapshot.last_intent_mode == "conversation"
+    assert len(snapshot.recent_turns) == 1
+    assert snapshot.recent_turns[0].user_message == "Racchha Gurubhai, kya haal hai?"
 
 
 def test_session_id_generated_when_not_provided() -> None:

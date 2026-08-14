@@ -49,9 +49,10 @@ def test_post_command_hello_raksha_success() -> None:
     response = client.post("/command", json={"command": "hello raksha"})
 
     assert response.status_code == 200
-    assert response.json()["plugin"] == "ConversationPlugin"
-    assert response.json()["status"] == "success"
-    assert "Hello!" in response.json()["message"]
+    payload = response.json()
+    assert payload["plugin"] == "ConversationPlugin"
+    assert payload["status"] == "success"
+    assert payload["message"].strip()
 
 
 @patch("app.core.plugins.system_plugin.subprocess.Popen")

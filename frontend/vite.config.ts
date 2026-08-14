@@ -1,13 +1,17 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
 import electron from "vite-plugin-electron/simple";
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const electronDir = path.join(projectRoot, "electron");
 
 export default defineConfig({
+  test: {
+    environment: "node",
+    include: ["src/**/*.test.ts"],
+  },
   plugins: [
     react(),
     electron({

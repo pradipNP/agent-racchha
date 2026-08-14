@@ -22,3 +22,5 @@ export type VoiceFlowState =
   | "transcribing"
   | "executing"
   | "error";
+
+export type { ListenerState } from "@/listener/listenerState";

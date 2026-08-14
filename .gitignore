@@ -20,12 +20,25 @@ env/
 *.egg-info/
 .eggs/
 
-# Environment
+# Environment and secrets
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!**/.env.example
+!.env.example.*
+
+# Python test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Local editor backups and scratch files
+*.bak
+*.tmp
 
 # IDE / OS
+.cursor/
 .vscode/
 .idea/
 *.swp

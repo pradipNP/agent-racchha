@@ -21,6 +21,12 @@ from app.services.command_service import CommandService
 from app.services.plugin_service import PluginService
 from app.services.speech_service import SpeechService
 from app.services.tts_service import TTSService
+from app.core.task.executor import TaskExecutor
+from app.core.task.planner import TaskPlanner
+from app.core.computer_control.action_executor import ActionExecutor
+from app.core.goal.goal_executor import GoalExecutor
+from app.core.goal.goal_planner import GoalPlanner
+from app.core.observation.service import ObservationService
 
 
 @lru_cache
@@ -99,9 +105,22 @@ def get_command_decomposer() -> CommandDecomposer:
 @lru_cache
 def get_tts_synthesizer():
     """Lazy import keeps TTS engine out of module-level dependency loading."""
+    from app.core.config import settings
+    from app.core.speech.fallback_synthesizer import FallbackTtsSynthesizer
+    from app.core.speech.onecore_synthesizer import WindowsOneCoreSynthesizer
     from app.core.speech.synthesizer import WindowsSapiSynthesizer
+    from app.core.speech.tts_config import TtsConfig
 
-    return WindowsSapiSynthesizer()
+    config = TtsConfig(
+        voice_preference=settings.tts_voice,
+        rate_wpm=settings.tts_rate_wpm,
+        volume=settings.tts_volume,
+        enable_pauses=settings.tts_enable_pauses,
+    )
+    return FallbackTtsSynthesizer(
+        primary=WindowsOneCoreSynthesizer(config),
+        fallback=WindowsSapiSynthesizer(config),
+    )
 
 
 def get_tts_service() -> TTSService:
@@ -134,6 +153,65 @@ def get_intent_resolver() -> FallbackIntentResolver:
     )
 
 
+@lru_cache
+def get_task_planner() -> TaskPlanner:
+    return TaskPlanner(
+        language_processor=get_language_processor(),
+        command_decomposer=get_command_decomposer(),
+    )
+
+
+@lru_cache
+def get_task_executor() -> TaskExecutor:
+    return TaskExecutor(
+        command_engine=get_command_engine(),
+        language_processor=get_language_processor(),
+    )
+
+
+@lru_cache
+def get_action_executor() -> ActionExecutor:
+    return ActionExecutor(
+        observation_service=get_observation_service(),
+    )
+
+
+@lru_cache
+def get_observation_service() -> ObservationService:
+    return ObservationService()
+
+
+@lru_cache
+def get_goal_planner() -> GoalPlanner:
+    return GoalPlanner()
+
+
+@lru_cache
+def get_gemini_goal_replan_provider():
+    """Lazy import keeps Gemini SDK out of module-level dependency loading."""
+    from app.core.goal.planning_provider import GeminiGoalReplanProvider
+
+    return GeminiGoalReplanProvider()
+
+
+@lru_cache
+def get_replan_policy():
+    from app.core.goal.replan_policy import ReplanPolicy
+
+    return ReplanPolicy.from_settings()
+
+
+@lru_cache
+def get_goal_executor() -> GoalExecutor:
+    return GoalExecutor(
+        action_executor=get_action_executor(),
+        observation_service=get_observation_service(),
+        context_engine=get_context_engine(),
+        planning_provider=get_gemini_goal_replan_provider(),
+        replan_policy=get_replan_policy(),
+    )
+
+
 def get_command_service() -> CommandService:
     return CommandService(
         command_engine=get_command_engine(),
@@ -143,6 +221,10 @@ def get_command_service() -> CommandService:
         command_decomposer=get_command_decomposer(),
         intent_resolver=get_intent_resolver(),
         tts_service=get_tts_service(),
+        task_planner=get_task_planner(),
+        task_executor=get_task_executor(),
+        goal_planner=get_goal_planner(),
+        goal_executor=get_goal_executor(),
     )
 
 

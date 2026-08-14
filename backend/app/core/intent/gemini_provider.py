@@ -1,4 +1,4 @@
-"""Gemini-backed structured intent resolution provider."""
+﻿"""Gemini-backed structured intent resolution provider."""
 
 from __future__ import annotations
 
@@ -143,25 +143,52 @@ class GeminiIntentProvider:
             raise GeminiResponseError("Each intent must be a JSON object.")
 
         mode = item.get("mode", "execute")
-        if mode not in {"execute", "clarify", "conversation", "unsupported"}:
+        if mode not in {"execute", "goal", "clarify", "conversation", "unsupported"}:
             raise GeminiResponseError(f"Unsupported intent mode: {mode}")
 
-        canonical_command = str(item.get("canonical_command", "")).strip()
+        raw_command = item.get("canonical_command")
+        if raw_command is None:
+            canonical_command = ""
+        else:
+            canonical_command = str(raw_command).strip()
+
         confidence = float(item.get("confidence", 0.0))
         parameters = item.get("parameters", {})
         referent = item.get("referent")
         clarification_message = item.get("clarification_message")
+        response_message = item.get("response_message")
+        user_goal = item.get("user_goal")
+        goal_actions_raw = item.get("goal_actions", [])
 
         if not isinstance(parameters, dict):
             raise GeminiResponseError("Intent parameters must be an object.")
+
         if referent is not None and not isinstance(referent, str):
             raise GeminiResponseError("Intent referent must be a string or null.")
+
+        if response_message is not None and not isinstance(response_message, str):
+            raise GeminiResponseError(
+                "Intent response_message must be a string or null."
+            )
+
         if clarification_message is not None and not isinstance(
             clarification_message, str
         ):
             raise GeminiResponseError(
                 "Intent clarification_message must be a string or null."
             )
+
+        if user_goal is not None and not isinstance(user_goal, str):
+            raise GeminiResponseError("Intent user_goal must be a string or null.")
+
+        if not isinstance(goal_actions_raw, list):
+            raise GeminiResponseError("Intent goal_actions must be an array.")
+
+        goal_actions = tuple(
+            action for action in goal_actions_raw if isinstance(action, dict)
+        )
+        if goal_actions_raw and len(goal_actions) != len(goal_actions_raw):
+            raise GeminiResponseError("Each goal action must be a JSON object.")
 
         try:
             intent = ResolvedIntent(
@@ -171,13 +198,15 @@ class GeminiIntentProvider:
                 referent=referent,
                 mode=mode,  # type: ignore[arg-type]
                 clarification_message=clarification_message,
+                response_message=response_message,
+                user_goal=user_goal,
+                goal_actions=goal_actions,
             )
         except ValueError as exc:
             raise GeminiResponseError("Invalid intent data from Gemini.") from exc
 
         GeminiIntentProvider._validate_intent_semantics(intent, known_commands)
         return intent
-
     @staticmethod
     def _validate_intent_semantics(
         intent: ResolvedIntent,
@@ -192,7 +221,34 @@ class GeminiIntentProvider:
                 )
             return
 
-        if mode == "clarify" and not (intent.clarification_message or "").strip():
-            raise GeminiResponseError(
-                "Clarify intents must include clarification_message."
-            )
+        if mode == "goal":
+            from app.core.computer_control.action_validator import ActionValidationError, parse_goal_actions
+
+            if not intent.goal_actions:
+                raise GeminiResponseError("Goal intents must include goal_actions.")
+            try:
+                parse_goal_actions(list(intent.goal_actions))
+            except ActionValidationError as exc:
+                raise GeminiResponseError(str(exc)) from exc
+            return
+
+        if mode == "conversation":
+            if not (intent.response_message or "").strip():
+                raise GeminiResponseError(
+                    "Conversation intents must include response_message."
+                )
+            return
+
+        if mode == "clarify":
+            if not (intent.clarification_message or "").strip():
+                raise GeminiResponseError(
+                    "Clarify intents must include clarification_message."
+                )
+            return
+
+        if mode == "unsupported":
+            if not (intent.response_message or "").strip():
+                raise GeminiResponseError(
+                    "Unsupported intents must include response_message."
+                )
+            return

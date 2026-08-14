@@ -15,5 +15,9 @@ class SpeechTranscriptionError(SpeechRecognitionError):
     """Raised when audio could not be transcribed into text."""
 
 
+class SpeechDecoderUnavailableError(SpeechRecognitionError):
+    """Raised when FFmpeg/ffprobe is required but not available."""
+
+
 class SpeechServiceUnavailableError(SpeechRecognitionError):
     """Raised when the recognition backend is unavailable."""

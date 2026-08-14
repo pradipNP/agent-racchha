@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
 from app.core.speech.errors import (
     SpeechAudioFormatError,
+    SpeechDecoderUnavailableError,
     SpeechRecognitionError,
     SpeechServiceUnavailableError,
     SpeechTranscriptionError,
@@ -24,6 +25,8 @@ async def transcribe_audio(
         return service.transcribe(audio_bytes, audio.content_type)
     except SpeechAudioFormatError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except SpeechDecoderUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except SpeechTranscriptionError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except SpeechServiceUnavailableError as exc:

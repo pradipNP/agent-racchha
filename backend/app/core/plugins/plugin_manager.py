@@ -41,10 +41,16 @@ class PluginManager:
 
         return plugin
 
-    def execute(self, plugin_name: str, command: Command) -> PluginResult:
+    def execute(
+        self,
+        plugin_name: str,
+        command: Command,
+        *,
+        parameters: dict | None = None,
+    ) -> PluginResult:
         plugin = self.get(plugin_name)
         self._logger.info("Dispatching command to plugin: %s", plugin_name)
-        return plugin.execute(command)
+        return plugin.execute(command, parameters=parameters)
 
     def list_metadata(self) -> list[PluginMetadata]:
         return [plugin.metadata for plugin in self._plugins.values()]

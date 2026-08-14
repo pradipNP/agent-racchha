@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
 from app.core.command_engine.command import Command
 from app.core.command_engine.parser import CommandParser
@@ -20,6 +21,8 @@ class CommandExecutionResult:
     plugin: str
     status: str
     message: str
+    verified: bool = True
+    evidence: dict[str, Any] = field(default_factory=dict)
 
 
 class CommandEngine:
@@ -42,7 +45,12 @@ class CommandEngine:
         self._event_bus = event_bus
         self._logger = get_logger(__name__)
 
-    def execute(self, raw_command: str) -> CommandExecutionResult:
+    def execute(
+        self,
+        raw_command: str,
+        *,
+        parameters: dict | None = None,
+    ) -> CommandExecutionResult:
         self._logger.info("Executing command: %s", raw_command)
 
         try:
@@ -50,7 +58,11 @@ class CommandEngine:
             self._event_bus.publish(self.COMMAND_RECEIVED, command)
 
             plugin_name = self._registry.resolve(command)
-            plugin_result = self._plugin_manager.execute(plugin_name, command)
+            plugin_result = self._plugin_manager.execute(
+                plugin_name,
+                command,
+                parameters=parameters,
+            )
 
             result = self._to_execution_result(plugin_name, plugin_result)
             self._event_bus.publish(self.COMMAND_EXECUTED, result)
@@ -68,4 +80,6 @@ class CommandEngine:
             plugin=plugin_name,
             status=plugin_result.status,
             message=plugin_result.message,
+            verified=plugin_result.verified,
+            evidence=dict(plugin_result.evidence),
         )

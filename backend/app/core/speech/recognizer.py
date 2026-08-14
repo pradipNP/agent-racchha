@@ -8,12 +8,15 @@ from typing import Final
 import speech_recognition as sr
 from pydub import AudioSegment
 
+from app.core.config import settings
 from app.core.logger.logger import get_logger
 from app.core.speech.errors import (
     SpeechAudioFormatError,
+    SpeechDecoderUnavailableError,
     SpeechServiceUnavailableError,
     SpeechTranscriptionError,
 )
+from app.core.speech.ffmpeg_discovery import ensure_pydub_ffmpeg_configured
 
 _SUPPORTED_CONTENT_TYPES: Final[dict[str, str]] = {
     "audio/wav": "wav",
@@ -103,6 +106,7 @@ class SpeechRecognitionAdapter:
         audio_format = _resolve_audio_format(content_type)
 
         try:
+            ensure_pydub_ffmpeg_configured(settings.ffmpeg_path)
             segment = AudioSegment.from_file(
                 io.BytesIO(audio_bytes),
                 format=audio_format,
@@ -110,7 +114,10 @@ class SpeechRecognitionAdapter:
             wav_buffer = io.BytesIO()
             segment.export(wav_buffer, format="wav")
             return wav_buffer.getvalue()
+        except SpeechDecoderUnavailableError:
+            raise
         except Exception as exc:
             raise SpeechAudioFormatError(
-                f"Unsupported or invalid audio format: {content_type or 'unknown'}"
+                f"Unable to decode audio format '{content_type or 'unknown'}'. "
+                "Ensure FFmpeg is installed and accessible."
             ) from exc

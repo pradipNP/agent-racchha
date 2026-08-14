@@ -26,7 +26,12 @@ class BasePlugin(ABC):
         """Called once when the plugin is discovered and registered."""
 
     @abstractmethod
-    def execute(self, command: Command) -> PluginResult:
+    def execute(
+        self,
+        command: Command,
+        *,
+        parameters: dict | None = None,
+    ) -> PluginResult:
         """Handle a parsed command and return a standardized result."""
 
     def shutdown(self) -> None:

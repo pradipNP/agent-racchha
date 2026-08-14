@@ -9,6 +9,14 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = None
     gemini_model: str = ""
     gemini_request_timeout_seconds: float = 15.0
+    goal_max_replan_attempts: int = 2
+    goal_max_actions_per_replan: int = 5
+    goal_replan_timeout_seconds: float = 15.0
+    tts_voice: str | None = "Hemant"
+    tts_rate_wpm: int = 175
+    tts_volume: float = 0.88
+    tts_enable_pauses: bool = True
+    ffmpeg_path: str | None = None
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 

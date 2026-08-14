@@ -9,14 +9,16 @@ from fastapi.testclient import TestClient
 
 from app.core.command_engine.decomposer import CommandDecomposer
 from app.core.context.context_engine import ContextEngine
+from app.core.intent.passthrough import PassthroughIntentResolver
 from app.core.nlp.processor import RuleBasedLanguageProcessor
 from app.dependencies import (
     get_command_decomposer,
     get_command_engine,
     get_command_registry,
     get_context_engine,
-    get_intent_resolver,
     get_language_processor,
+    get_task_executor,
+    get_task_planner,
 )
 from app.main import app
 from app.services.command_service import CommandService
@@ -40,8 +42,10 @@ def command_service(isolated_context_engine: ContextEngine) -> CommandService:
         context_engine=isolated_context_engine,
         command_registry=get_command_registry(),
         command_decomposer=get_command_decomposer(),
-        intent_resolver=get_intent_resolver(),
+        intent_resolver=PassthroughIntentResolver(),
         tts_service=TTSService(synthesizer=MagicMock()),
+        task_planner=get_task_planner(),
+        task_executor=get_task_executor(),
     )
 
 

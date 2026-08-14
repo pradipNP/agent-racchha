@@ -56,7 +56,13 @@ class ConversationPlugin(BasePlugin):
         self._logger.info("ConversationPlugin initializing")
         self._initialized = True
 
-    def execute(self, command: Command) -> PluginResult:
+    def execute(
+        self,
+        command: Command,
+        *,
+        parameters: dict | None = None,
+    ) -> PluginResult:
+        _ = parameters
         if not self._initialized:
             raise RuntimeError("ConversationPlugin must be initialized before execution.")
 

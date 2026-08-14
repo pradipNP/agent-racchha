@@ -71,9 +71,11 @@ def test_command_open_executable_success(
     response = client.post("/command", json={"command": raw_command})
 
     assert response.status_code == 200
-    assert response.json()["plugin"] == "SystemPlugin"
-    assert response.json()["status"] == "success"
-    assert response.json()["message"] == f"Opened {raw_command.split(maxsplit=1)[1]}"
+    payload = response.json()
+    target = raw_command.split(maxsplit=1)[1]
+    assert payload["plugin"] == "SystemPlugin"
+    assert payload["status"] == "success"
+    assert target.replace(" ", "") in payload["message"].lower().replace(" ", "")
 
     mock_popen.assert_called_once()
     launched_command = mock_popen.call_args.args[0]
@@ -85,11 +87,10 @@ def test_command_open_settings_success(mock_startfile: MagicMock) -> None:
     response = client.post("/command", json={"command": "open settings"})
 
     assert response.status_code == 200
-    assert response.json() == {
-        "plugin": "SystemPlugin",
-        "status": "success",
-        "message": "Opened settings",
-    }
+    payload = response.json()
+    assert payload["plugin"] == "SystemPlugin"
+    assert payload["status"] == "success"
+    assert "settings" in payload["message"].lower()
     mock_startfile.assert_called_once_with("ms-settings:")
 
 
