@@ -540,3 +540,8 @@ If Racchha is useful or interesting:
 - Fork, implement a slice, and open a pull request
 
 Every real contribution helps move Racchha closer to a general-purpose Windows computer-use agent — still experimental, still honest about what is not done yet.
+
+
+## Expand semantic UI discovery test coverage
+
+Documentation reference and guidelines for #3.
